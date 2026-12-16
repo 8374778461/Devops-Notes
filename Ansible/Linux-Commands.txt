@@ -1,0 +1,121 @@
+sudo cp /var/index.html /usr/share/nginx/html/index.html
+
+
+Nginx	              /usr/share/nginx/html/
+Apache (httpd)	       /var/www/html/
+
+=> find Errors :for Nginx
+
+ sudo find /var/log -name "error.log"
+
+
+-name	Search by filename
+-type f	Files only
+-type d	Directories only
+-size	Search by file size
+-mtime	Search by modification time
+
+sudo find / -type f -size +500M 2>/dev/null
+
+sudo find / /var/log -name "error.lg
+
+
+=====
+Grep Commands for Finding
+=========
+grep "search_word" filename
+
+grep "ERROR" app.log
+
+
+---> grep -i "error" app.log  ---> Case Insensitive :
+ o/p : Finds ERROR, error, Error, etc.
+
+
+---> grep -n "ERROR" app.log ---> C. Show line numbers
+
+o/p : 3:ERROR: Database connection failed
+
+---->grep -c "ERROR" app.log---> D. Counting Matching Line.
+o/p:3
+
+
+---> grep -E "ERROR|WARNING" app.log  ---> E. Serach Multple Words
+
+
+o/p _--->Finds either ERROR or WARNING.
+
+
+grep "error" file.txt
+
+grep -i "error" file.txt
+
+grep -n "error" file.txt
+
+grep -c "error" file.txt
+
+grep -v "error" file.txt---> Displays all lines except those containing ERROR.
+
+grep -r "error" /var/log/--->Searches for ERROR inside files under /var/log.
+
+grep -E "error|warning" file.txt
+
+grep -w "root" /etc/passwd--> Exact word match
+
+grep -A 2 "error" file.txt--> Show 2 lines after match
+
+ps -ef | grep nginx:
+
+1. ps -ef displays running processes.
+2. | sends the output to the next command.
+3. grep nginx filters lines containing nginx.
+
+
+
+====
+Steps to ssh -Password Less Authentication
+======================================
+
+on- Control-Node (ip-172-31-6-191):
+
+ cat /root/.ssh/ec2_to_ec2.pub
+---> Copy the Public key and paste the key on managed node(172-31-0-166)
+
+mkdir -p ~/.ssh
+
+echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFV/A7mEPAqL89I0bO5cvjt/jTWdoVlx9fNd0RfC4ulU root@ip-172-31-6-191.ap-south-1.compute.internal' >> ~/.ssh/authorized_keys
+
+
+Test On Control node :
+
+
+ ssh -i /root/.ssh/ec2_to_ec2 ec2-user@172.31.0.166
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

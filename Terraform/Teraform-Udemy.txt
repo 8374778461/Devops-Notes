@@ -1,0 +1,528 @@
+IaC means creating and managing servers using code instead of manually.
+
+1. CLI ---> more commands 
+
+2. Console 
+
+The main reason using terraform means while using CLI /Console whn some one changes something it is not tracked.
+
+2. Large infrastructure we created like VPC , EC2 databases, API Gateway etc it is difficult to do manually
+
+3. Error findings 
+
+===========================================
+1. Hard to reproduce large infrastructures
+==========================
+
+Suppose you have 100 servers.
+Installing and configuring software manually on all 100 servers is difficult.
+Doing the same setup again takes a lot of time.
+
+==============================================
+✅ Simple: Difficult to create the same setup on multiple servers.
+====================================================
+
+2. Hard to track and revert changes
+Suppose you changed a server configuration.
+After the change, the application stopped working.
+You may not remember what you changed.
+
+✅ Simple: Difficult to identify changes and return to the previous configuration.
+
+
+4. Very error-prone in configuration
+Suppose you're configuring 50 servers manually.
+You might forget to install a package on one server.
+You might enter the wrong configuration on another.
+
+✅ Simple: Manual configuration increases the chances of mistakes.
+
+
+======
+USing Terraform :
+=================
+1. IaC runs in CI/CD
+
+
+Terraform can run automatically through a CI/CD pipeline.
+Example: Jenkins runs Terraform to create AWS servers.
+
+
+2.
+Terraform code is stored in Git.
+We can track who changed the code and when.
+
+
+3. Easier to find and fix errors
+If a server configuration is wrong, check the code.
+Correct the code and apply it again.
+
+
+Simply :
+
+
+3. IaC Tool (Terraform)
+
+Check for changes: Identify what needs to change.
+Plan deployments: Show what will be created or modified.
+Apply modifications: Make the changes automatically.
+
+=============
+Advantages
+===============
+
+1. 
+
+You can reuse the same Terraform code in future projects to create infrastructure.
+
+🔥 Real-Time Example
+
+Suppose your company has 3 environments:
+
+Development (DEV)
+Testing (QA)
+Production (PROD)
+
+All three environments need AWS EC2 instances.
+
+✅ Without Terraform
+
+You manually create servers for each environment.
+
+✅ With Terraform
+
+You write reusable Terraform code once.
+
+
+
+Advantage	Simple Meaning				Real-Time Example
+
+1. Automation	No manual server creation		Create 20 EC2 servers using Terraform code
+2. Time Saving	Infrastructure created faster		Create multiple servers in one deployment
+3. Reusability	Use the same code again			Reuse EC2 code for DEV, QA and PROD
+4. Consistency	Same configuration every time		Create 10 servers with identical settings
+5. Version Control	Track infrastructure code changes	Store Terraform code in GitHub
+6. Idempotency		Avoid unnecessary changes	  Running terraform apply again makes no changes if infrastructure matches the code
+7. Multi-Cloud Support	Manage different cloud providers	Use Terraform with AWS and Azure
+8. Cost Management	Remove unnecessary resources		Destroy unused testing infrastructure to reduce costs
+
+
+===========
+Why Terraform
+=========
+1. Terraform can be used with multiple providers, both in the cloud and on-premises.
+
+2. We can create small Terraform modules for different AWS resources(like Vpc,S3,Rds...) and combine them to build complete infrastructure.
+
+3. Terraform Supports Dependency Graph & Parallel Changes 
+
+===============
+Dependency -Graph :
+================
+-> Suppose your company wants to create:
+
+1. VPC
+2. Subnet
+3. EC2 instance
+4. S3 bucket
+
+Terraform understands:
+
+VPC must be created first.
+Subnet needs the VPC.
+EC2 needs the subnet.
+S3 bucket doesn't depend on these resources.
+
+So Terraform automatically determines the correct creation order.
+
+===============
+Parallel Changes
+==================
+
+1. Parallel means performing multiple independent tasks at the same time.
+
+2. Terraform doesn't need to wait for EC2 creation before creating S3.
+
+3. It can create S3 while working on the VPC-related resources.
+
+
+4. Whenever we changefor infrastructure we can see the only updated changes.while using plan & apply
+
+
+5. terraform will provide us many ways that we protect resources against accidentantal changes/deletion.
+
+6. statefile : stores information about the infrastructure managed by Terraform.
+
+
+====================
+Terraform Architecture
+========================
+
+how Terraform communicates with AWS, Azure, and Google Cloud to create infrastructure.
+
+
+Terraform Core → The brain of Terraform.
+Terraform Provider → The middleman between Terraform and AWS.
+API → Allows Terraform to communicate with cloud services.
+
+
+
+EX:
+Suppose you want to create one EC2 instance in AWS.
+
+
+==========Step 1: Terraform Core
+
+
+terraform apply
+
+Terraform Core understands your configuration.(you are writing code It can understand)
+
+It identifies:
+
+"I need to create one EC2 instance."
+
+
+
+==================Step 2: AWS Provider
+
+Terraform Core communicates with the AWS Provider.
+
+The AWS Provider knows how to interact with AWS services.
+
+Think of the provider as a translator.
+
+Provider doesn't directly create AWS resources. It uses AWS APIs to request AWS to create them.
+
+==================Step 3: AWS API
+
+The AWS Provider sends a request to AWS through the AWS API.
+
+For example:
+
+"Please create one EC2 instance with instance type t2.micro.
+
+
+=================Step 4: AWS Creates the Instance
+
+AWS receives the request and creates the EC2 instance.
+
+AWS returns information such as:
+
+Instance ID: i-123456789
+Instance Type: t2.micro
+Status: Running
+
+
+============Step 5: Terraform State File
+
+Terraform records the EC2 instance details in its state.
+
+Next time you execute:
+
+terraform apply
+
+
+Terraform uses the state and checks AWS to determine whether any changes are needed.
+
+
+ we write infrastructure configuration using HCL. Terraform Core reads the configuration and determines the required actions. 
+It communicates with the appropriate provider, which interacts with cloud services through APIs to create, update, or delete resources."
+
+
+
+
+===========
+ImP
+===
+
+You write Terraform code using HCL.
+Terraform Core reads the configuration.
+Terraform uses the AWS provider plugin.
+The AWS provider communicates with AWS APIs.
+AWS creates the EC2 instance.
+
+HCL Code → Terraform Core → AWS Provider → AWS API → EC2 Instance
+
+
+
+=====
+Interview Answer
+====
+"Yes, I have experience writing Terraform HCL code. I am comfortable with basic resource configurations.
+ For complex configurations or unfamiliar resource arguments, I refer to the official HashiCorp Terraform documentation to ensure accuracy."
+
+
+1. Whenever We are running our terraform project for the first time we need to terraform Init
+
+Terraform Inti--> it will download these providers that we have specified in providers bolck
+
+
+
+Terraform manages infrastructure using 3 main commands: Plan, Apply, and Destroy:
+
+=============
+1. Terraform Plan = Check before creating
+==================
+
+--> Suppose you write HCL code to create 2 EC2 instances.
+
+
+terraform plan
+
+Terraform Core reads your HCL code.
+Terraform checks the state file.
+AWS Provider checks the existing infrastructure in AWS.
+Terraform shows what needs to be created, updated, or deleted.
+
+It doesn't create resources.
+
+================
+2. Terraform Apply = Create infrastructure
+====================
+
+Terraform Core prepares the changes.
+AWS Provider communicates with AWS APIs.
+AWS creates your 2 EC2 instances.
+Terraform updates the state file.
+
+================
+3. Terraform Destroy = Delete infrastructure
+==========
+Terraform reads the state file.
+Terraform identifies managed resources.
+AWS Provider communicates with AWS APIs.
+AWS deletes the 2 EC2 instances.
+Terraform updates the state file.
+
+
+
+
+Your company needs 2 EC2 instances.
+
+Step 1: Write HCL code for 2 EC2 instances.
+
+Step 2: Run terraform plan to check what will happen.
+
+Step 3: Run terraform apply to create the instances.
+
+Step 4: When the instances are no longer needed, run terraform destroy to delete them.
+
+
+
+
+Imp Commands :
+
+1. source  ../ .env---> show the crediantials what you have mentioned.
+
+2. terraform fmt----> formated our file 
+
+3. terraform fmt -recursive---> all projects and all files corrected.
+
+4. terraform validate--->it validates the  any invalid values or any invalid configurations are there.
+
+5. Tererraform plan --> shown the list of changes 
+
+6. terraform apply -auto-approve
+
+7. Terraform show--> it willl show the terraform state file
+
+8. Terraform apply -destroy -auto-approve.
+
+9. terraform -help
+
+10. terraform state list
+
+
+
+===
+State file
+===
+
+1. statefile is always required in terraform.
+
+2. The state contains extremly sensitive data , so be careful.
+
+3. Statefile consists mainly ---> Contains resources configurations , backend configuration, outputs and sensitive values
+
+
+4. it also stores meta da , such as resource dependencies , so that terreaform knowas in which order resourcs must be created updated & deleted
+
+5. state file can be either stored Locally(default) or in several remote backends( s3, Google storage, terraform cloud )
+
+6. State Locking in Terraform means preventing two people from modifying the same Terraform state at the same time.
+
+
+
+Imagine your company has 2 DevOps engineers:
+
+Engineer A: Running terraform apply to create an EC2 instance.
+Engineer B: Running terraform apply to modify the same infrastructure.
+
+Both are using the same Terraform state.
+
+❌ Without State Locking:
+
+Both might try to update the state simultaneously.
+This can cause conflicts or state corruption.
+
+✅ With State Locking:
+
+Engineer A runs terraform apply.
+Terraform locks the state.
+Engineer B tries terraform apply.
+Engineer B cannot acquire the lock and must wait or retry.
+Engineer A finishes, and Terraform releases the lock.
+
+
+
+if you change something manually outside Terraform, Terraform may change it back the next time you run terraform apply.
+
+Example: Terraform says a server should have 2 CPUs. You manually change it to 4. On the next apply, Terraform may set it back to 2.
+
+
+===
+Backends 
+======
+
+1. Whwre the terraform store its sattefile
+
+They are three multiple types of backends :
+
+
+1. Local--> Stored in the users Local Machine
+
+2. Terraform Cloud :stored in terraform cloud. offers additional feauters 
+
+3.  Third party remote backends ---> S3, Google cloud Storage, Azure   etc..
+
+---> so different backends have different functionalities ( Ex: every backend does not have state Locking)
+
+---> backend blocks cannot use any inputs variables, resources references, and data sources.
+
+---> require all authentication credentials 
+
+---> whwn changes aee made to configured backend must to rerun the terraform init 
+
+
+
+---> local backend --> same machine
+
+---> s3 backend --> S3 bucket
+
+---> Terraform cloud---> terraform cloud project and Work space.
+
+
+terraform {
+  backend "s3" {
+    bucket       = "my-terraform-state-bucket"
+    key          = "dev/terraform.tfstate"
+    region       = "ap-south-1"
+    use_lockfile = true
+  }
+}
+
+
+
+File name : dev.s3.tfbackend
+
+
+you have to changes in any in backend after we execute :terrraform init -migrtae-state
+
+
+so we create sepperate configuration for every environment : 
+
+like 1. dev.s3.tfbackend
+
+  bucket       = "my-terraform-state-bucket"
+    key          = "dev/terraform.tfstate"
+    region       = "ap-south-1"
+    use_lockfile = true
+
+
+2. prod.s3.tfbackend
+
+
+  bucket       = "my-terraform-state-bucket"
+    key          = "prod/terraform.tfstate"
+    region       = "ap-south-1"
+    use_lockfile = true
+
+
+
+
+3. uat .s3.tfbackend
+
+
+  bucket       = "my-terraform-state-bucket"
+    key          = "uat/terraform.tfstate"
+    region       = "ap-south-1"
+    use_lockfile = true
+
+
+
+
+so in main .tf :
+
+we write :
+
+terraform{
+
+
+backend "s3' {
+
+
+}
+
+
+}
+
+then we execute which encironment to mentioned in 
+
+terraform init --backend-config="dev.s3.tfbackend" /
+ if you change any name in backend block use terraform init --backend-config="dev.s3.tfbackend" -migrate-state
+terraform init --backend-config="prod.s3.tfbackend" 
+
+terraform init --backend-config="uat .s3.tfbackend" 
+
+
+
+
+
+
+
+
+
+
+--->Terraform-----
+
+--->Ansible(Ashok sir)
+
+----->Ec2--> Complete Flow 
+
+---> Linux
+
+---> try to start Kubernates 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

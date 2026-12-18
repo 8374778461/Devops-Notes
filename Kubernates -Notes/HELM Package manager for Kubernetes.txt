@@ -475,7 +475,7 @@ helm template prod . -f prod-values.yaml
 =======
 helm install dev . -f dev-values.yaml
 
-
+helm install dev ./myapp -f dev-values.yaml
 helm install prod . -f prod-values.yaml
 
 

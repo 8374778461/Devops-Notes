@@ -1,0 +1,154 @@
+1. Declarative---> same as file in git hub
+
+2. Versioned (track of changes)
+
+3. Pulled Automatically --> any changes made in git hub automatically pulled into kubernates.
+
+i.e is autohealing of any un wanted changs -->
+
+4. continous Reconclied : it means whenever you change the direct in kubernates . it is not possible must and should you change in git hub then only it will happened.
+
+5. Security
+
+6. Auto upgrades
+
+
+========
+Gitops Tools 
+=====
+
+1. ArgoCd-->popular Git hub tool--->open source --> 
+
+2. jenkins X
+
+3.flexcd
+
+
+git ------>Argocd --------Kubernate s
+
+
+Architecture :
+
+====================
+Step 1: Repo Server
+================
+Connects to Git.
+Retrieves the desired configuration.
+Generates Kubernetes manifests.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+spec:
+  replicas: 3
+
+
+Desired state = 3 replicas
+
+
+Suppose your Kubernetes cluster currently has:
+
+Live state = 2 replicas
+
+The live state represents what actually exists in Kubernetes.
+
+================================
+Step 2: Application Controller
+==============================
+Gets the desired state from Repo Server.
+Gets the live state from Kubernetes.
+Compares both states.
+
+====================
+Argo CD API Server
+==============
+1. It authenticates 	
+
+
+Handles UI, CLI and API requests
+
+Dex = User authentication (Who are you?)
+
+
+
+====
+Redis
+====
+Suppose Argo CD manages 100 applications.
+
+Without efficient caching, Argo CD would need to retrieve and process application information repeatedly.
+
+With Redis:
+
+Argo CD retrieves application information.
+The information can be cached in Redis.
+Argo CD reuses cached information when appropriate.
+This improves efficiency.
+
+
+Redis is an in-memory cache used by Argo CD to improve performance.
+
+
+
+Component	Responsibility
+
+API Server	    Handles UI and CLI requests
+Repo Server	       Retrieves desired state from Git
+Application Controller	Compares desired and live states and synchronises
+Dex Server	        Handles SSO authentication
+Redis	              Caches application and repository information
+
+
+Installation -Argo Cd:
+
+1. Using Yaml
+
+2. HELM
+
+3. Operator
+
+Q)---> how to handle if in case admission controller ?
+
+Q) --->in kubernates cluster have already resources but gitops only trust the git right so gitops will deleted that resources because they are not in git.so in this scenerio how will you face ?
+
+
+====
+Argo Cd
+======
+
+
+minikube srvice argocd-server -n argocd.
+
+kubectl get secret -n argocd.
+
+kubectl edit secret <select 1 st name> -n argocd
+
+
+copy the password i.e is  encrypted.
+
+decrypt --> echo <copy the passwd>  | base64 --decode
+
+so lOgin into Argo cd 
+
+
+1. UN=admin.
+
+2. pwd : copt thge pswd whwre you decrypted.
+
+
+
+argocd-example-app
+
+
+1. Create application 
+
+
+
+
+
+
+
+
+
+

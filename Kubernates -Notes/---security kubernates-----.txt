@@ -1,0 +1,835 @@
+--->security kubernates :
+
+
+1. Names space 
+
+----> RBAC---> components
+
+---> network polices 
+
+---->advanced (kyverno)
+
+---> secrets
+
+---> store secrets in GIT ---ESO (External secertt operator)
+
+
+=====
+IMP
+=====
+
+
+---Namespace :
+
+namespace is a logical separation of resources inside a Kubernetes cluster.
+
+In simple words:
+
+👉 We use namespaces to organize and separate applications, teams, or environments within the same Kubernetes cluster.
+
+Suppose your company has one Kubernetes cluster.
+
+Inside that cluster, you have three environments:
+
+DEV → Developers test applications.
+QA → Testers validate applications.
+PROD → Customers use applications.
+
+Instead of creating three separate clusters, you can create three namespaces:
+
+
+
+Kubernetes Cluster
+    |
+    |--- dev
+    |     |--- frontend-pod
+    |     |--- backend-pod
+    |
+    |--- qa
+    |     |--- frontend-pod
+    |     |--- backend-pod
+    |
+    |--- prod
+          |--- frontend-pod
+          |--- backend-pod
+
+
+
+
+
+
+It is a logical isolation boundary inside a kubernates cluster.
+
+means EX; with in a cluster depl;oy multiple pods /resources with different  teams devops engineer.
+
+Accidentently may be delete the pod / resource for another team pod .
+
+
+
+2. resourece utilization ---> some pods consuming more and another pods consuming more resource utilization.
+
+
+So we have name space then it will segrate based on teams /environment/ application
+
+
+
+kubectl apply  -f -n <name-space> 
+
+=============================================================
+How to resource Quota and name space act as a important role
+=================================================================
+
+
+---> resource quota maintaned a dedicated resources for the name spaxce 
+
+============================================
+ResourceQuota is used to limit the total resources consumed by a namespace.
+================================
+
+For example, suppose your company has one Kubernetes cluster with three namespaces:
+
+dev
+qa
+prod
+
+Developers in the dev namespace should not consume all the cluster resources.
+
+So we configure a ResourceQuota.
+
+Example limits:
+
+
+Namespace	CPU Requests	Memory Requests	          Maximum Pods
+
+dev	            2 CPU	  4 GiB	                         5
+qa	            4 CPU	  8 GiB	                          10
+prod	            8 CPU	1 6 GiB	                            20
+
+
+
+kubectl create namespace dev
+
+
+vi quota.yaml
+
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: dev-quota
+  namespace: dev
+
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 4Gi
+    limits.cpu: "4"
+    limits.memory: 8Gi
+    pods: "5"
+
+
+Explanation
+Configuration	                 Meaning
+
+requests.cpu: "2"	 Total requested CPU cannot exceed 2 cores
+requests.memory: 4Gi	Total requested memory cannot exceed 4 GiB
+limits.cpu: "4"	        Total configured CPU limits cannot exceed 4 cores
+limits.memory: 8Gi	Total configured memory limits cannot exceed 8 GiB
+pods: "5"	                Maximum 5 pods in the namespace
+
+Remember: These are namespace-wide totals, not per-pod limits.
+
+
+kubectl apply -f quota.yaml
+kubectl get resourcequota -n dev
+
+
+
+Let's create an Nginx deployment with resource requests and limits.
+
+
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+  namespace: dev//this is the important provide a name space =================
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: nginx
+
+  template:
+    metadata:
+      labels:
+        app: nginx
+
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+
+          resources:
+            requests:
+              cpu: "500m"
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+
+
+ResourceQuota is a Kubernetes resource used to restrict the total CPU, memory, storage, and number of objects consumed within a namespace.
+
+
+
+
+====1. kubectl create ns payments 
+
+Deploy the app in that nname space 
+
+====> kubectl create deployment nginx-payments --image=nginx -n payements
+
+==> kubectl get pods -n payments 
+
+
+
+
+==
+RBAC
+======
+
+1. Service Account
+
+2. Role
+
+3. Role bindiong 
+
+
+service account---> user account /admin(full permissions)
+
+kubetl edit pd 
+
+
+Roles -->using roles  you defined to what permissions and what they can acess means read write . .. for the developers /testers...
+
+
+then role is bind to serevice account is Role binding 
+
+
+
+RBAC is used to control who can access Kubernetes resources and what actions they can perform.
+
+For example, in your company:
+
+1. Developers can view pods and logs.
+2. DevOps engineers can deploy and update applications.
+3. Administrators can manage cluster resources.
+
+We don't want everyone to have full access to the Kubernetes cluster.
+
+That's why we use RBAC.
+
+-----------------------------------
+. Four important RBAC components
+=====================================
+
+Component	                Purpose
+Role	                Defines permissions within a namespace
+RoleBinding	      Assigns permissions to users, groups, or service accounts
+ClusterRole	           Defines permissions that can apply cluster-wide
+ClusterRoleBinding	Assigns permissions across the cluster
+
+
+
+
+Easy way to remember
+
+
+
+Role = What actions are allowed?
+
+RoleBinding = Who gets those permissions?
+
+ClusterRole = What permissions can apply across the cluster?
+
+ClusterRoleBinding = Who gets those cluster-wide permissions?
+
+
+
+
+kubectl create serviceaccount payment-user -n  payments.
+
+
+kubectl create serviceaccount prod-developer -n prod
+
+===========
+role.yaml
+===========
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: production-role
+  namespace: prod
+
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+
+
+prod-developer
+
+kubectl apply -f role.yaml
+
+===============
+rolebindings.yaml
+================
+piVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: production-binding
+  namespace: prod
+
+subjects:
+  - kind: User
+    name: prod-developer
+    apiGroup: rbac.authorization.k8s.io
+
+roleRef:
+  kind: Role
+  name: production-role
+  apiGroup: rbac.authorization.k8s.io
+
+
+kubectl apply -f rolebindings.yaml
+
+kubectl auth can-i get pods \
+  --as=prod-developer -n dev
+
+
+=======
+Ex: 2: 
+=======
+
+1. Create one name space : kubectl create namespace dev
+
+2. create user using on dev name space  : kubectl create serviceaccount developer -n dev
+
+====================
+3. dev-role.yaml:
+=======================
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: developer-role
+  namespace: dev
+
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]:wq
+
+
+==================
+4. rolebinding.yaml : connect user to Role 
+======================
+
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: developer-binding
+  namespace: dev
+
+subjects:
+  - kind: User
+    name: developer
+    apiGroup: rbac.authorization.k8s.io
+
+roleRef:
+  kind: Role
+  name: developer-role
+  apiGroup: rbac.authorization.k8s.io
+
+
+
+kubectl auth can-i get pods \
+  --as=developer -n dev
+
+
+
+
+
+Verb	Meaning
+
+get	View a specific resource
+list	List resources
+watch	Watch resource changes
+create	Create resources
+update	Update resources
+delete	Delete resources
+
+
+Question: What is the difference between Role and ClusterRole?
+
+Answer:
+
+"A Role defines permissions within a specific namespace, whereas a ClusterRole defines permissions that can be used across namespaces or for cluster-scoped resources.
+
+We use RoleBinding to assign namespace-level permissions and ClusterRoleBinding to assign cluster-wide permissions."
+
+
+
+3. Developer needs access to all namespaces
+
+Interviewer: A developer needs to view pods across DEV, QA, and PROD. What will you use?
+
+Answer:
+
+Use:
+
+ClusterRole
+ClusterRoleBinding
+
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pod-reader
+
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+
+
+
+4. Developer can view pods but cannot view logs
+
+Interviewer: A developer can execute kubectl get pods, but kubectl logs returns Forbidden. Why?
+
+Answer:
+
+Because viewing pod logs requires permission on the pods/log subresource.
+
+Update the Role:
+
+
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+
+
+
+=====
+Network Polices 
+============
+you created a cluster -->automatically internally create a network means commubnnicate each other pods by using Curl or name space 
+
+NetworkPolicy: Controls network traffic between Pods and other network endpoints.
+
+Imagine we have an e-commerce application with three components:
+
+Frontend: Customers access the website.
+Backend: Processes customer requests.
+Database: Stores application data.
+
+We want the following security rules:
+
+Frontend can communicate with Backend.
+Backend can communicate with Database.
+Frontend cannot communicate directly with Database.
+Other unauthorized Pods cannot access Backend or Database.
+
+Understand Ingress and Egress first
+
+
+Type	Meaning	Example
+
+Ingress	Traffic entering a Pod	Frontend → Backend
+Egress	Traffic leaving a Pod	Backend → Database
+
+
+kubectl create namespace ecommerce
+
+
+kubectl get namespaces
+
+
+=======
+Create frontend.yaml:
+===============
+
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend
+  namespace: ecommerce
+  labels:
+    app: frontend
+spec:
+  containers:
+    - name: frontend
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+
+
+
+kubectl apply -f frontend.yaml
+
+======
+create backend.yaml
+===========
+
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend
+  namespace: ecommerce
+  labels:
+    app: backend
+spec:
+  containers:
+    - name: backend
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - "mkdir -p /www; echo backend-ok > /www/index.html; httpd -f -p 8080 -h /www"
+
+
+
+====================
+
+create database.yaml
+=========
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: database
+  namespace: ecommerce
+  labels:
+    app: database
+spec:
+  containers:
+    - name: database
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - "mkdir -p /www; echo database-ok > /www/index.html; httpd -f -p 5432 -h /www"
+
+
+
+========
+5. Create Kubernetes Services
+
+Services provide stable DNS names for accessing Pods.
+
+Create services.yaml:
+
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: ecommerce
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: database-service
+  namespace: ecommerce
+spec:
+  selector:
+    app: database
+  ports:
+    - port: 5432
+      targetPort: 5432
+
+
+
+kubectl apply -f services.yaml
+
+
+6. Test connectivity before NetworkPolicies
+
+Initially, assuming no other NetworkPolicies restrict these Pods, all three Pods can communicate.
+
+Test frontend → backend
+
+kubectl exec -n ecommerce frontend -- \
+wget -T 3 -qO- http://backend-service:8080
+
+
+backend-ok
+
+
+Test frontend → database
+
+kubectl exec -n ecommerce frontend -- \
+wget -T 3 -qO- http://database-service:5432
+
+
+database-ok
+
+Test backend → database
+
+kubectl exec -n ecommerce backend -- \
+wget -T 3 -qO- http://database-service:5432
+
+
+database-ok
+
+==============
+8. Allow DNS traffic
+==================
+
+Pods need DNS to resolve Service names such as backend-service.
+
+Create allow-dns.yaml:
+
+
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: ecommerce
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+
+
+
+==================================
+
+9. Allow Frontend → Backend
+
+Now create our first application NetworkPolicy.
+
+Requirement
+
+Frontend must access Backend on port 8080.
+
+Other Pods must not access Backend.
+
+Create backend-policy.yaml:
+===================================
+
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-policy
+  namespace: ecommerce
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+
+  policyTypes:
+    - Ingress
+
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: frontend
+      ports:
+        - protocol: TCP
+          port: 8080
+
+
+=============================
+
+But there's one more step!
+
+Remember, we applied Default Deny Egress.
+
+Even though Backend allows incoming traffic from Frontend, Frontend still cannot send traffic.
+
+We must allow Frontend Egress.
+
+============================
+Create frontend-egress.yaml:
+
+=====================================
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-egress
+  namespace: ecommerce
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend
+
+  policyTypes:
+    - Egress
+
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: backend
+      ports:
+        - protocol: TCP
+          port: 8080
+
+
+
+kubectl exec -n ecommerce frontend -- \
+wget -T 3 -qO- http://backend-service:8080
+
+
+backend-ok
+
+
+===============================
+Now our Backend needs to communicate with Database.
+
+Requirement
+Backend can connect to Database on port 5432.
+Frontend cannot directly connect to Database.
+
+Create database-policy.yaml:
+==============================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-policy
+  namespace: ecommerce
+spec:
+  podSelector:
+    matchLabels:
+      app: database
+
+  policyTypes:
+    - Ingress
+
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: backend
+      ports:
+        - protocol: TCP
+          port: 5432
+
+=================
+Allow Backend Egress
+
+Create backend-egress.yaml:
+======================
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-egress
+  namespace: ecommerce
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+
+  policyTypes:
+    - Egress
+
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: database
+      ports:
+        - protocol: TCP
+          port: 5432
+
+
+=======================
+Test 1: Frontend → Backend
+==============================
+
+kubectl exec -n ecommerce frontend -- \
+wget -T 3 -qO- http://backend-service:8080
+
+backend-ok
+
+=================
+Test 2: Backend → Database
+=============
+
+kubectl exec -n ecommerce backend -- \
+wget -T 3 -qO- http://database-service:5432
+
+database-ok
+=======================
+Test 3: Frontend → Database
+======================
+
+kubectl exec -n ecommerce frontend -- \
+wget -T 3 -qO- http://database-service:5432
+
+
+Expected: Timeout or connection failure.
+
+❌ Blocked.
+
+
+==================
+Test 4: Database → Backend
+==========================
+
+kubectl exec -n ecommerce database -- \
+wget -T 3 -qO- http://backend-service:8080
+
+Expected: Timeout or connection failure.
+
+❌ Blocked.
+
+Final result
+
+
+Source	 Destination	Port	Result
+Frontend Backend	8080	✅ Allowed
+Backend	 Database	5432	✅ Allowed
+Frontend Database	5432	❌ Blocked
+Database Backend	8080	❌ Blocked
+Backend	Frontend	Any	❌ Blocked
+
+These are the expected results with the policies above and a correctly configured NetworkPolicy-enforcing CNI.
+
+
+
+Exactly bro! ✅💯
+
+Egress = Traffic leaving a Pod.
+Ingress = Traffic entering a Pod.
+
+
+
+
+

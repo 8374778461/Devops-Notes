@@ -1,0 +1,87 @@
+step -1--> change to Cluster To Loadbalancer:
+
+kubectl patch svc monitoring-grafana \
+-n monitoring \
+-p '{"spec": {"type": "LoadBalancer"}}'
+
+
+kubectl get svc monitoring-grafana -n monitoring
+
+http://a6af90ce50b764c929022d97e105efc9-836507091.us-east-1.elb.amazonaws.com :80 acess the application
+
+
+
+kubectl get secret monitoring-grafana -n monitoring \
+-o jsonpath="{.data.admin-password}" | base64 -d            getting the password
+
+
+
+
+Running -pods : sum(kube_pod_status_phase{phase="Running"} == 1) 
+
+- Visualization: Stat
+- Panel title: Running Pods
+
+
+Pending-pods : sum(kube_pod_status_phase{phase="Pending"} == 1)
+
+
+Failed -pods :
+
+sum(kube_pod_status_phase{phase="Failed"} == 1)
+
+
+Monitor-Container--Restarts:
+
+
+
+
+PromQL queries you should know
+
+Monitoring	Query to remember
+	
+Target health	 up	      
+          
+CPU usage	"100 - (avg by(instance)(rate(node_cpu_seconds_total{mode=""idle""}[5m])) * 100)"
+
+Memory usage	100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)	
+
+Disk usage	100 * (1 - node_filesystem_avail_bytes / node_filesystem_size_bytes)
+	
+Running Pods	"sum(kube_pod_status_phase{phase=""Running""} == 1)"	
+
+Pending Pods	"sum(kube_pod_status_phase{phase=""Pending""} == 1)"	
+
+Failed Pods	"sum(kube_pod_status_phase{phase=""Failed""} == 1)"
+	
+Container restarts	sum by (namespace,pod)(kube_pod_container_status_restarts_total)
+	
+Recent restarts	increase(kube_pod_container_status_restarts_total[15m])	
+
+
+
+"In my EKS environment, I use Prometheus to collect Kubernetes and infrastructure metrics. I use Grafana to create dashboards for node CPU, memory, disk utilization, Pod health and container restarts. 
+I also configure alerts to identify potential issues."
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

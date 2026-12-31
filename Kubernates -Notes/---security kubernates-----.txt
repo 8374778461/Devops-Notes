@@ -427,6 +427,116 @@ rules:
 
 
 
+
+In Kubernetes RBAC, we can assign permissions to:
+
+User
+Group
+ServiceAccount
+
+
+=====
+Role for Common All
+=======
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader
+  namespace: dev
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "watch"]
+
+
+===========
+2. RoleBinding for User
+-------------------------------
+Assign permissions to user omprakash.
+
+
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: user-binding
+  namespace: dev
+subjects:
+- kind: User
+  name: omprakash
+  apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io
+
+
+-----------------
+role binding for group
+---------------------
+Assign permissions to the developers group.
+
+
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: group-binding
+  namespace: dev
+subjects:
+- kind: Group
+  name: developers
+  apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io
+
+---------------------
+4. RoleBinding for ServiceAccount
+---------------
+
+First, create a ServiceAccount.
+
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app-sa
+  namespace: dev
+
+
+
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sa-binding
+  namespace: dev
+subjects:
+- kind: ServiceAccount
+  name: app-sa
+  namespace: dev
+roleRef:
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io
+
+
+
+Subject	Used for
+
+User	           Individual person
+Group	          Multiple users
+ServiceAccount	     Pods and applications
+
+
+
+
+
+
+
+
 =====
 Network Polices 
 ============
@@ -828,6 +938,175 @@ Exactly bro! ✅💯
 
 Egress = Traffic leaving a Pod.
 Ingress = Traffic entering a Pod.
+
+
+
+=====================
+
+Policies---> deploy the application ---> latest : 16
+
+tomorrow developers of the mySQL update the latest tag : 17  with different version
+
+this is the major problem--> yestarday it works the application Good . but today it is not working due to change the apllication version.
+
+
+so -->so kyerno enforces the polices using admission controller(means it check before deployment)
+
+
+adimission controller 
+
+     -> it will validation ---> if the pod is latest version --> block the pod 
+     --> mutation--> every pod is created you can automatically addda labels 
+
+
+using kyreno no use directly admission comntroller.
+
+
+just install kyreno and it enforce the p[olicies.
+
+For example, your company says:
+
+❌ Don't run containers as root.
+❌ Don't use the latest image tag.
+❌ Don't deploy containers without resource limits.
+✅ All Pods must have required labels.
+✅ Only approved container registries are allowed.
+
+
+----> create a Kubernate kyerno resources 
+
+
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-latest
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: check-image-tag
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: "Using latest image tag is not allowed"
+        pattern:
+          spec:
+            containers:
+              - name: "*"
+                image: "!*:latest"
+
+
+
+==============
+Secrets
+====
+
+
+1. Passwords
+
+2. API
+
+3. Certificates
+
+4. Pem files .
+
+
+Sectets manging 
+
+pods --needs database password --->secrets.yaml(Db username & DB Password)
+
+using env variables to acess the secretes.yaml password.
+
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-secret
+type: Opaque
+stringData:
+  username: admin
+  password: admin123
+
+
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-pod
+spec:
+  containers:
+    - name: nginx
+      image: nginx
+      env:
+        - name: DB_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: db-secret
+              key: username
+
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-secret
+              key: password
+
+Instead of writing the username and password directly in pod.yaml, we store them in a Kubernetes Secret.
+
+The Pod reads the credentials through:
+
+valueFrom:
+  secretKeyRef:
+    name: db-secret
+    key: password
+=============================
+
+when we push to this secret file to git it is as=cessible for others , it is not secured. so they introduced a .
+
+
+ESO---> External Sectrets Operator : 
+
+
+
+so we install ESO in Cluster --> it works 
+
+
+1. Vault ---> store secrets in  vault  --> 2. add  vault as your secrets store to ESO   ---> 3. Finally share the external Secret mainifest which containds just inforrmation about vault (refernce name)
+
+
+
+1--> installing External Secrets using HELM
+
+2. install vault using manifest (meaNS CREATE VAULT Pod)
+
+3. Add secrets to vault using Secret store
+
+4. Add this vault into ESO) using Extrernal Seceret yaml
+
+
+
+
+ConfigMap: Stores non-sensitive application configuration like database hostnames, ports, and logging settings.
+
+
+
+Bro, imagine your company has a Java application running in Kubernetes that connects to a MySQL database.
+
+The application needs four values:
+
+Configuration	Value	Kubernetes       resource
+
+Database hostname	mysql-service	ConfigMap
+Database port             3306	         ConfigMap
+Database username	appuser	         Secret
+Database password	admin123	Secret
+
+
+
+
+
 
 
 
